@@ -10,3 +10,13 @@ out/
 sales/
 *.lock
 .DS_Store
+build/
+boost_1_92_0/
+sales/
+station.lock
+.vs/
+.vscode/
+out/
+*.exe
+*.obj
+*.pdb
