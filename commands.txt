@@ -1,1 +1,1 @@
-build\Release\station.exe --run --offices 4 --seconds 3 --crash-after 1000
+build\Release\station.exe --run --offices 4 --seconds 3

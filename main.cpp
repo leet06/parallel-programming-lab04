@@ -193,7 +193,7 @@ int RunStation(const Options& options)
     SharedStation shared = SharedStation::Create();
     ClearJournals();
 	
-	bip::named_mutex::remove("station-lock");
+	// bip::named_mutex::remove("station-lock");
 
     const auto start = Clock::now();
     std::vector<std::string> extraArgs = {
