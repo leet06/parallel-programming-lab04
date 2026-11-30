@@ -20,6 +20,9 @@
 #include <boost/interprocess/sync/named_mutex.hpp>
 #include <boost/interprocess/sync/scoped_lock.hpp>
 
+#include <cstdlib>
+#include <vector>
+
 namespace
 {
 
@@ -40,6 +43,7 @@ struct Options
     int offices = 0;  // --run: сколько касс запустить
     int id = 0;       // --office: номер этой кассы, 1..MaxOffices
     int seconds = 0;
+	int crashAfter = 0;
 };
 
 // Возвращает 0, если аргумент не является положительным целым.
@@ -69,9 +73,16 @@ std::optional<Options> ParseArgs(int argc, char* argv[])
         else if (arg == "--id" && i + 1 < argc)
             options.id = ParsePositive(argv[++i]);
         else if (arg == "--seconds" && i + 1 < argc)
-            options.seconds = ParsePositive(argv[++i]);
-        else
-            return std::nullopt;
+			options.seconds = ParsePositive(argv[++i]);
+		else if (arg == "--crash-after" && i + 1 < argc)
+		{
+			options.crashAfter = ParsePositive(argv[++i]);
+
+			if (options.crashAfter == 0)
+				return std::nullopt;
+		}
+		else
+			return std::nullopt;
     }
     if (!mode)
         return std::nullopt;
@@ -141,10 +152,18 @@ int RunOffice(const Options& options)
             Train& train = station.trains[t];
             const int seat = FindFreeSeat(train);
             if (seat >= 0)
-            {
-                journal.Add({t, seat});
-                train.seats[seat] = options.id;
-            }
+			{
+				journal.Add({t, seat});
+
+				if (options.id == 1 &&
+					options.crashAfter > 0 &&
+					operations + 1 >= options.crashAfter)
+				{
+					std::abort();
+				}
+
+				train.seats[seat] = options.id;
+			}
             // Если мест нет — пассажир уходит ни с чем, это тоже операция.
         }
         else
@@ -177,8 +196,23 @@ int RunStation(const Options& options)
 	bip::named_mutex::remove("station-lock");
 
     const auto start = Clock::now();
-    const auto results = RunOffices(options.offices, {"--seconds", std::to_string(options.seconds)},
-                                    std::chrono::seconds(options.seconds + 5));
+    std::vector<std::string> extraArgs = {
+		"--seconds", std::to_string(options.seconds)
+	};
+
+	if (options.crashAfter > 0)
+	{
+		extraArgs.push_back("--crash-after");
+		extraArgs.push_back(
+			std::to_string(options.crashAfter)
+		);
+	}
+
+	const auto results = RunOffices(
+		options.offices,
+		extraArgs,
+		std::chrono::seconds(options.seconds + 5)
+	);
     const double seconds = std::chrono::duration<double>(Clock::now() - start).count();
 
     Station& station = shared.Get();
