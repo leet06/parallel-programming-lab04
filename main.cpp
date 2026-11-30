@@ -17,8 +17,10 @@
 #include <string>
 #include <string_view>
 
-#include <boost/interprocess/sync/named_mutex.hpp>
+#include <boost/interprocess/sync/file_lock.hpp>
 #include <boost/interprocess/sync/scoped_lock.hpp>
+#include <fstream>
+#include <stdexcept>
 
 #include <cstdlib>
 #include <vector>
@@ -124,9 +126,7 @@ int RunOffice(const Options& options)
     Station& station = shared.Get();
     Journal journal(options.id);
 	
-	bip::named_mutex stationMutex(
-        bip::open_or_create, "station-lock"
-    );
+	bip::file_lock stationMutex("station.lock");
 
     std::mt19937 rng(std::random_device{}() + static_cast<unsigned>(options.id));
     std::uniform_int_distribution<int> randomTrain(0, TrainCount - 1);
@@ -142,7 +142,7 @@ int RunOffice(const Options& options)
     {
         // ---- одна операция кассы: от сих... ----
 		
-		 bip::scoped_lock<bip::named_mutex> guard(stationMutex);
+		bip::scoped_lock<bip::file_lock> guard(stationMutex);
 
         if (journal.Empty() || journal.Size() < sellThreshold(rng))
         {
@@ -193,7 +193,12 @@ int RunStation(const Options& options)
     SharedStation shared = SharedStation::Create();
     ClearJournals();
 	
-	// bip::named_mutex::remove("station-lock");
+	{
+		std::ofstream lockFile("station.lock", std::ios::app);
+
+		if (!lockFile)
+			throw std::runtime_error("Не удалось создать station.lock");
+	}
 
     const auto start = Clock::now();
     std::vector<std::string> extraArgs = {
