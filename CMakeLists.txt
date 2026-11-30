@@ -14,10 +14,14 @@ endif()
 find_package(Threads REQUIRED)
 
 # Boost.Interprocess — только заголовки. Как установить Boost — в README.md.
-find_package(Boost 1.80 REQUIRED CONFIG)
+# find_package(Boost 1.80 REQUIRED CONFIG)
 
 add_executable(station main.cpp station.cpp journal.cpp spawn.cpp check.cpp)
-target_link_libraries(station PRIVATE Boost::headers Threads::Threads)
+# target_link_libraries(station PRIVATE Boost::headers Threads::Threads)
+target_include_directories(station PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/boost_1_92_0/"
+)
+target_link_libraries(station PRIVATE Threads::Threads)
 
 # shm_open на Linux со старой glibc живёт в librt.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
