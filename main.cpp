@@ -17,10 +17,14 @@
 #include <string>
 #include <string_view>
 
+#include <mutex>
+
 namespace
 {
 
 using Clock = std::chrono::steady_clock;
+
+std::mutex stationMutex;
 
 enum class Mode
 {
@@ -121,6 +125,7 @@ int RunOffice(const Options& options)
     while (Clock::now() < deadline)
     {
         // ---- одна операция кассы: от сих... ----
+		std::lock_guard<std::mutex> guard(stationMutex);
 
         if (journal.Empty() || journal.Size() < sellThreshold(rng))
         {
