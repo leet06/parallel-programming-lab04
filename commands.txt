@@ -1,1 +1,1 @@
-build\Release\station.exe --run --offices 4 --seconds 3
+for /L %i in (1,1,10) do build\Release\station.exe --run --offices 4 --seconds 3
